@@ -56,4 +56,5 @@ export default class FixedPointVector extends Int32Array {
 
 FixedPointVector.SHIFT = 4;
 FixedPointVector.MULTIPLIER = 2 ** FixedPointVector.SHIFT;
-FixedPointVector.DIVISION_CEILING = FixedPointVector.MULTIPLIER * FixedPointVector.MULTIPLIER;
+FixedPointVector.ONE = FixedPointVector.MULTIPLIER;
+FixedPointVector.DIVISION_CEILING = FixedPointVector.MULTIPLIER - 1;

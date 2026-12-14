@@ -10,7 +10,7 @@ let drawBlue = true;
 let angle = 0;
 let angleSpeed = 0.15;
 
-window.addEventListener("resize", resize);
+window.addEventListener("resize", onResize);
 window.addEventListener("keydown", toggle);
 
 resize();
@@ -50,6 +50,13 @@ function resize() {
   screenBuffer = ctx.createImageData(window.innerWidth * devicePixelRatio, window.innerHeight * devicePixelRatio);
 }
 
+// the triangles keep a reference to the screen buffer, so give them the new one
+function onResize() {
+  resize();
+  greenTriangle.buffer = screenBuffer;
+  blueTriangle.buffer = screenBuffer;
+}
+
 function rotate(angle) {
   const DEG_TO_RAD = Math.PI / 180;
 
@@ -74,6 +81,7 @@ function draw() {
   let start = performance.now();
   greenTriangle.draw(rotatedVertices, greenColor);
   triangleDrawTime += performance.now() - start;
+  frameCounter++;
 
   if (frameCounter % 100 == 0) {
     console.log(`Triangle time: ${(triangleDrawTime / frameCounter).toFixed(2)} ms`);
@@ -86,7 +94,6 @@ function draw() {
   ctx.putImageData(screenBuffer, 0, 0);
 
   angle += angleSpeed;
-  frameCounter++;
 }
 
 function toggle(keyEvent) {

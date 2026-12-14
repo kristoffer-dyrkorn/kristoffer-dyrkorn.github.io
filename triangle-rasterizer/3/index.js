@@ -6,7 +6,7 @@ const ctx = canvas.getContext("2d");
 
 let screenBuffer;
 
-window.addEventListener("resize", resize);
+window.addEventListener("resize", onResize);
 
 resize();
 
@@ -34,4 +34,12 @@ function resize() {
   canvas.style.height = window.innerHeight + "px";
 
   screenBuffer = ctx.createImageData(window.innerWidth * devicePixelRatio, window.innerHeight * devicePixelRatio);
+}
+
+// the triangle keeps a reference to the screen buffer, so give it the new one and redraw
+function onResize() {
+  resize();
+  greenTriangle.buffer = screenBuffer;
+  greenTriangle.draw(vertices, color);
+  ctx.putImageData(screenBuffer, 0, 0);
 }

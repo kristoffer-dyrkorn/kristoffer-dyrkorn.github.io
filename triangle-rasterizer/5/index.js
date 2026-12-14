@@ -10,7 +10,7 @@ let drawBlue = true;
 let angle = 0;
 let angleSpeed = 0.15;
 
-window.addEventListener("resize", resize);
+window.addEventListener("resize", onResize);
 window.addEventListener("keydown", toggle);
 
 resize();
@@ -45,6 +45,13 @@ function resize() {
   canvas.style.height = window.innerHeight + "px";
 
   screenBuffer = ctx.createImageData(window.innerWidth * devicePixelRatio, window.innerHeight * devicePixelRatio);
+}
+
+// the triangles keep a reference to the screen buffer, so give them the new one
+function onResize() {
+  resize();
+  greenTriangle.buffer = screenBuffer;
+  blueTriangle.buffer = screenBuffer;
 }
 
 function rotate(angle) {

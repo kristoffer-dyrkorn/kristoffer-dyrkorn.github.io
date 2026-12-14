@@ -8,7 +8,7 @@ let screenBuffer;
 let fillRule = false;
 let drawBlue = false;
 
-window.addEventListener("resize", resize);
+window.addEventListener("resize", onResize);
 window.addEventListener("keydown", toggle);
 
 resize();
@@ -42,21 +42,33 @@ function resize() {
   screenBuffer = ctx.createImageData(window.innerWidth * devicePixelRatio, window.innerHeight * devicePixelRatio);
 }
 
+// the triangles keep a reference to the screen buffer, so give them the new one and redraw
+function onResize() {
+  resize();
+  greenTriangle.buffer = screenBuffer;
+  blueTriangle.buffer = screenBuffer;
+  render();
+}
+
+function render() {
+  screenBuffer.data.fill(0);
+  greenTriangle.draw(vertices, greenColor, fillRule);
+
+  if (drawBlue) {
+    blueTriangle.draw(vertices, blueColor, fillRule);
+  }
+
+  ctx.putImageData(screenBuffer, 0, 0);
+}
+
 function toggle(keyEvent) {
   if (keyEvent.key === " ") {
     drawBlue = !drawBlue;
-
-    screenBuffer.data.fill(0);
-    greenTriangle.draw(vertices, greenColor, fillRule);
-
-    if (drawBlue) {
-      blueTriangle.draw(vertices, blueColor, fillRule);
-    }
-
-    ctx.putImageData(screenBuffer, 0, 0);
+    render();
   }
 
   if (keyEvent.key === "f") {
     fillRule = !fillRule;
+    render();
   }
 }
