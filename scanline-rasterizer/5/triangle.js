@@ -1,5 +1,8 @@
 import FixedPointVector from "../lib/fixedpointvector.js";
 
+const SHIFT = FixedPointVector.SHIFT;
+const HALF = FixedPointVector.HALF;
+
 export default class Triangle {
   constructor(vertexIndices, screenBuffer, screenSize) {
     this.buffer = screenBuffer;
@@ -14,89 +17,77 @@ export default class Triangle {
     this.endBuffer = new Uint32Array(screenSize[1]);
   }
 
+  // pixel row whose center (y + 0.5) is the first one at or below
+  // the fixed point y coordinate: ceil(y - 0.5)
+  static getCenterPixel(y) {
+    return (y + HALF - 1) >> SHIFT;
+  }
+
   scan(start, end, buffer) {
-    let dx = end[0] - start[0];
+    const dx = end[0] - start[0];
     const dy = end[1] - start[1];
 
-    // amount to step the x coordinate per iteration
-    // the value is 1.0, in fixed point coordinates
-    let pixel_step = FixedPointVector.ONE;
+    // the fractional parts of the start point coordinates,
+    // ie the location of the start point inside its pixel
+    const start_x_fractional = start[0] & (FixedPointVector.ONE - 1);
+    const start_y_fractional = start[1] & (FixedPointVector.ONE - 1);
 
-    // put the end coordinate directly into the buffer
-    // this makes the loops below simpler
-    buffer[end[1] >> FixedPointVector.SHIFT] = end[0];
+    // start at the row containing the start point. end_y is the first row
+    // the edge does not cover: the first row whose pixel center lies at or
+    // below the end point
+    let y = start[1] >> SHIFT;
+    const end_y = Triangle.getCenterPixel(end[1]);
 
-    const start_x_fractional = start[0] & 15;
-    const start_y_fractional = start[1] & 15;
+    // keep track of the edge's x coordinate as a fraction,
+    // numerator / denominator, measured in pixels from the pixel center.
+    // the denominator is dy, converted to pixel units.
+    const denominator = dy << SHIFT;
 
-    // for now, calculate the numerator as if the y-axis is the major axis
-    // we will later adjust the value if that turns out to not be the case
+    // the horizontal offset from the center of the start pixel to the edge,
+    // at the pixel center's y coordinate, multiplied by dy.
+    // this is the subpixel correction.
     let numerator =
-      (dy * (start_x_fractional - FixedPointVector.HALF) -
-        dx * (start_y_fractional - FixedPointVector.HALF)) >>
-      FixedPointVector.SHIFT;
+      (dy * (start_x_fractional - HALF) - dx * (start_y_fractional - HALF)) | 0;
 
-    // use absolute value for dx to simplify the loops
-    // the signs of other variables must match
-    // so flip their signs as well if needed
-    if (dx < 0) {
-      dx = -dx;
-      pixel_step = -pixel_step;
-      numerator = -numerator;
+    // split the value into a whole number of pixels, rounded up, and a
+    // remaining fraction in the range (-1, 0]. the whole number tells us
+    // where the first pixel center at or to the right of the edge is,
+    // counted from the start pixel
+    const pixel = Math.ceil(numerator / denominator) | 0;
+    numerator -= pixel * denominator;
+    let x = (start[0] >> SHIFT) + pixel;
+
+    // for each row we step down, x changes by dx / dy pixels. we split this
+    // step into a whole number of pixels (rounded down), and a fraction in
+    // the range [0, 1). for steep edges the whole number is 0 or -1, for
+    // flat edges it can be larger. this way the loop below handles all edge
+    // directions and slopes the same way.
+    const x_step = Math.floor(dx / dy) | 0;
+    const numerator_step = (dx - x_step * dy) << SHIFT;
+
+    // if the start point lies below the pixel center, the edge does not
+    // cover this row (its pixel center lies above the edge). so we step
+    // down one row before we store any values
+    if (start_y_fractional > HALF) {
+      x += x_step;
+      numerator += numerator_step;
+      if (numerator > 0) {
+        x++;
+        numerator -= denominator;
+      }
+      y++;
     }
 
-    // dy will always be positive, and since we have modified dx to be positive,
-    // we can compare the two directly (no need to do abs(dy) > abs(dx))
-    if (dy > dx) {
-      // y is the major axis, so run the loop for each y
+    while (y < end_y) {
+      buffer[y] = x;
 
-      // the initial numerator value now compensates for the fact that
-      // the y coordinate for the true starting point of the edge
-      // is not in the pixel center.
-      // put differently, we start the y loop at the top vertical pixel center,
-      // and step downwards one whole pixel per line, and our modified numerator
-      // does the needed compensation so the end result is still correct.
-
-      // set up loop variables, truncate start and end y coordinates
-      // so we get the right iteration count
-      let x = start[0];
-      let y = start[1] >> FixedPointVector.SHIFT;
-      let end_y = end[1] >> FixedPointVector.SHIFT;
-
-      while (y < end_y) {
-        numerator += dx;
-        if (numerator > dy) {
-          x += pixel_step;
-          numerator -= dy;
-        }
-        buffer[y] = x;
-        y++;
+      x += x_step;
+      numerator += numerator_step;
+      if (numerator > 0) {
+        x++;
+        numerator -= denominator;
       }
-    } else {
-      // x is the major axis, so run the loop for each x
-
-      // initial assumption was that y was major axis,
-      // when x is major axis we need to reverse the sign
-      numerator = -numerator;
-
-      // set up loop variables, truncate start and end x coordinates
-      // so we get the right iteration count
-      let x = (start[0] & ~15) + FixedPointVector.HALF;
-      let end_x = (end[0] & ~15) + FixedPointVector.HALF;
-      let y = start[1] >> FixedPointVector.SHIFT;
-
-      // by checking for inequality we don't need to check for either "greater than"
-      // or "less than" depending whether dx is positive or negative
-      // the last pixel (x == end[0]) is already filled
-      while (x != end_x) {
-        x += pixel_step;
-        numerator += dy;
-        if (numerator > dx) {
-          y++;
-          numerator -= dx;
-          buffer[y] = x;
-        }
-      }
+      y++;
     }
   }
 
@@ -134,11 +125,11 @@ export default class Triangle {
     this.scanEdge(v[1], v[2]);
     this.scanEdge(v[2], v[0]);
 
-    let ymin = Math.min(v[0][1], v[1][1], v[2][1]) >> FixedPointVector.SHIFT;
-    let ymax = Math.max(v[0][1], v[1][1], v[2][1]) >> FixedPointVector.SHIFT;
+    let y = Triangle.getCenterPixel(Math.min(v[0][1], v[1][1], v[2][1]));
+    const ymax = Triangle.getCenterPixel(Math.max(v[0][1], v[1][1], v[2][1]));
 
-    // initial offset: point to x=0, y=ymin
-    let screenOffset = ymin * this.screenSize[0];
+    // initial offset: point to x=0 on the first line
+    let screenOffset = y * this.screenSize[0];
 
     // bake final color as int32 RGBA value (little-endian)
     let finalColor = 255 << 24;
@@ -146,14 +137,11 @@ export default class Triangle {
     finalColor += color[1] << 8;
     finalColor += color[0];
 
-    // we start at ymin+1 due to "top left" rasterization rule
-    let y = ymin + 1;
-    while (y <= ymax) {
-      // we start at xmin+1 due to "top left" rasterization rule
-      let x = (this.startBuffer[y] >> FixedPointVector.SHIFT) + 1;
-      let endx = this.endBuffer[y] >> FixedPointVector.SHIFT;
+    while (y < ymax) {
+      let x = this.startBuffer[y];
+      const endx = this.endBuffer[y];
 
-      while (x <= endx) {
+      while (x < endx) {
         this.buffer[screenOffset + x] = finalColor;
         x++;
       }

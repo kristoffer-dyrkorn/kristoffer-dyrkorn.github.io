@@ -97,8 +97,7 @@ export default class Triangle {
     const ymin = Math.min(v[0][1], v[1][1], v[2][1]);
     const ymax = Math.max(v[0][1], v[1][1], v[2][1]);
 
-    // initial offset: point to x=0, y=ymin
-    let imageDataOffset = (ymin * this.imageData.width) << 2;
+    let imageDataOffset = ((ymin + 1) * this.imageData.width) << 2;
 
     // we start at ymin+1 due to "top left" rasterization rule
     let y = ymin + 1;

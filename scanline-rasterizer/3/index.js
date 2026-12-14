@@ -7,6 +7,8 @@ const ctx = canvas.getContext("2d");
 let imageData;
 let screenBuffer;
 let screenSize;
+let greenTriangle;
+let blueTriangle;
 let drawBlue = true;
 
 let angle = 0;
@@ -24,20 +26,6 @@ vertices.push(new Vector(80, 40, 0));
 vertices.push(new Vector(50, 90, 0));
 
 const rotatedVertices = Array.from({ length: 4 }, () => new Vector());
-
-const greenTriangleIndices = [0, 1, 2];
-const greenTriangle = new Triangle(
-  greenTriangleIndices,
-  screenBuffer,
-  screenSize
-);
-
-const blueTriangleIndices = [0, 2, 3];
-const blueTriangle = new Triangle(
-  blueTriangleIndices,
-  screenBuffer,
-  screenSize
-);
 
 const greenColor = new Vector(120, 240, 100);
 const blueColor = new Vector(100, 180, 240);
@@ -59,12 +47,16 @@ function resize() {
 
   imageData = ctx.createImageData(
     window.innerWidth * devicePixelRatio,
-    window.innerHeight * devicePixelRatio
+    window.innerHeight * devicePixelRatio,
   );
 
   const arrayBuffer = imageData.data.buffer;
   screenBuffer = new Uint32Array(arrayBuffer);
   screenSize = [imageData.width, imageData.height];
+
+  // recreate triangles on every screen resize
+  greenTriangle = new Triangle([0, 1, 2], screenBuffer, screenSize);
+  blueTriangle = new Triangle([0, 2, 3], screenBuffer, screenSize);
 }
 
 function rotate() {
@@ -76,10 +68,10 @@ function rotate() {
 
     const r = rotatedVertices[i];
     r[0] = Math.round(
-      v[0] * Math.cos(angle * DEG_TO_RAD) - v[1] * Math.sin(angle * DEG_TO_RAD)
+      v[0] * Math.cos(angle * DEG_TO_RAD) - v[1] * Math.sin(angle * DEG_TO_RAD),
     );
     r[1] = Math.round(
-      v[0] * Math.sin(angle * DEG_TO_RAD) + v[1] * Math.cos(angle * DEG_TO_RAD)
+      v[0] * Math.sin(angle * DEG_TO_RAD) + v[1] * Math.cos(angle * DEG_TO_RAD),
     );
 
     r.add(center);
@@ -97,7 +89,7 @@ function draw() {
 
   if (frameCounter % 100 == 0) {
     console.log(
-      `Triangle time: ${(triangleDrawTime / frameCounter).toFixed(2)} ms`
+      `Triangle time: ${(triangleDrawTime / frameCounter).toFixed(2)} ms`,
     );
   }
 

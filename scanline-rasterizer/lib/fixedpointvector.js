@@ -58,3 +58,4 @@ FixedPointVector.SHIFT = 4;
 FixedPointVector.MULTIPLIER = 2 ** FixedPointVector.SHIFT;
 FixedPointVector.ONE = 1 << FixedPointVector.SHIFT;
 FixedPointVector.HALF = FixedPointVector.ONE >> 1;
+FixedPointVector.TRUNC = ~(FixedPointVector.ONE - 1);

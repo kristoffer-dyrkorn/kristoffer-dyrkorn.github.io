@@ -41,12 +41,17 @@ export default class Matrix extends Float32Array {
   }
 
   getDirection() {
-    return this.getZAxis().scale(-1);
+    // Vector.scale() modifies in place and returns nothing
+    const d = this.getZAxis();
+    d.scale(-1);
+    return d;
   }
 
   moveForward(dist) {
-    const p = this.position();
-    p.add(this.getZAxis().scale(-dist));
+    const p = this.getPosition();
+    const d = this.getDirection();
+    d.scale(dist);
+    p.add(d);
     this.setValue(p, POSITION);
   }
 

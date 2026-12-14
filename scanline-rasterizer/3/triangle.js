@@ -31,16 +31,16 @@ export default class Triangle {
     let x = start[0];
     let y = start[1];
 
-    let nominator = 0;
+    let numerator = 0;
 
     if (dy > dx) {
       // y is the major axis, so run the loop for each y
       // the last pixel (y == end[1]) is already filled
       while (y < end[1]) {
-        nominator += dx;
-        if (nominator > dy) {
+        numerator += dx;
+        if (numerator > dy) {
           x += signdx;
-          nominator -= dy;
+          numerator -= dy;
         }
         buffer[y] = x;
         y++;
@@ -52,10 +52,10 @@ export default class Triangle {
       // the last pixel (x == end[0]) is already filled
       while (x != end[0]) {
         x += signdx;
-        nominator += dy;
-        if (nominator > dx) {
+        numerator += dy;
+        if (numerator > dx) {
           y++;
-          nominator -= dx;
+          numerator -= dx;
           buffer[y] = x;
         }
       }
@@ -98,8 +98,8 @@ export default class Triangle {
     const ymin = Math.min(v[0][1], v[1][1], v[2][1]);
     const ymax = Math.max(v[0][1], v[1][1], v[2][1]);
 
-    // initial offset: point to x=0, y=ymin
-    let screenOffset = ymin * this.screenSize[0];
+    // initial offset: point to x=0, y=ymin+1 (the first line we draw, see below)
+    let screenOffset = (ymin + 1) * this.screenSize[0];
 
     // bake the pixel color as a int32 RGBA value (little-endian)
     let finalColor = color[0];

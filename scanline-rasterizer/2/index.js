@@ -5,6 +5,8 @@ const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
 let imageData;
+let greenTriangle;
+let blueTriangle;
 let drawBlue = true;
 
 let angle = 0;
@@ -22,12 +24,6 @@ vertices.push(new Vector(80, 40, 0));
 vertices.push(new Vector(50, 90, 0));
 
 const rotatedVertices = Array.from({ length: 4 }, () => new Vector());
-
-const greenTriangleIndices = [0, 1, 2];
-const greenTriangle = new Triangle(greenTriangleIndices, imageData);
-
-const blueTriangleIndices = [0, 2, 3];
-const blueTriangle = new Triangle(blueTriangleIndices, imageData);
 
 const greenColor = new Vector(120, 240, 100);
 const blueColor = new Vector(100, 180, 240);
@@ -51,6 +47,10 @@ function resize() {
     window.innerWidth * devicePixelRatio,
     window.innerHeight * devicePixelRatio
   );
+  // the triangles keep references to the screen buffer, and size their
+  // edge buffers by the screen height, so recreate them on every resize
+  greenTriangle = new Triangle([0, 1, 2], imageData);
+  blueTriangle = new Triangle([0, 2, 3], imageData);
 }
 
 function rotate() {
