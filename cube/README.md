@@ -12,7 +12,7 @@ In this three-part article, I will go through an unusual exercise in programming
 
 In this first part we will make a small web app that shows a spinning cube. We will use the Canvas API and a bit of JavaScript and maths to make this happen. In [the second part](./2), we will work through the source code and shorten it. This process is often called code golfing: A quest to minimize source code while keeping the functionality unchanged. In [part three](./3), we'll make the source code even shorter by applying another trick involving what we may call "dual identities".
 
-The three parts can be read independently. So, if you are interested in seeing how you can create 3D graphics from scratch in the browser, keep reading this part. Please note: It will get a bit nerdy. If you would rather take a look at code golfing in JavaScript, jump to [part two](./2). If compression tricks is your thing, [part three](./3) is the right place. Note: Part two and part three are also a bit nerdy.
+The three parts can be read independently. So, if you are interested in seeing how you can create 3D graphics from scratch in the browser, keep reading this part. Please note: It will get a bit nerdy. If you would rather take a look at code golfing in JavaScript, jump to [part two](./2). If compression tricks are your thing, [part three](./3) is the right place. Note: Part two and part three are also a bit nerdy.
 
 The cube we will make looks like this:
 
@@ -62,7 +62,7 @@ function rotate(y, z) {
 }
 ```
 
-We loop over each of the original vertices, and first rotate around z. When rotating around this axis, the z coordinates remain unchanged - so we don't to do anything with them. Next, we use the already rotated x coordinates and the original z coordinates, and rotate around y. We use the temporary variable `new_x` to avoid overwriting the new x coordinate in the wrong place.
+We loop over each of the original vertices, and first rotate around z. When rotating around this axis, the z coordinates remain unchanged - so we don't need to do anything with them. Next, we use the already rotated x coordinates and the original z coordinates, and rotate around y. We use the temporary variable `new_x` to avoid overwriting the new x coordinate in the wrong place.
 
 To make the cube look a bit more realistic, we add a perspective effect. A simple explanation of perspective could be that things that are closer to us must be drawn larger on the screen than things that are further away.
 
@@ -74,7 +74,7 @@ The maths can be figured out by imagining that you set up a camera some distance
 
 The red dot to the right is one of the vertices in the cube in 3D space. The arrows pointing to it indicate the y and z coordinates. The gray vertical line is the surface we project vertices onto - we can pretend this is the screen. By looking at the diagram you might see that `y'/1 = y/(d-z)`. That means that the `y` value, as measured on the surface, called `y'` in the diagram, will be `y/(d-z)`. The y coordinates of vertices further away from the camera will be smaller since the z coordinates then will be lower, and then `(d-z)` is larger.
 
-After having applied the perspective effect we need to do another, final, adjustment to the coordinates. First, the coordinates need to be scaled, since the unit from now on will be pixels and we want the cube to be larger than a couple of pixels. We also shift the center to the cube ends up in the middle of the canvas. In the diagram below, the perspective projection of the cube is shown on the left, and the screen projected version is on the right.
+After having applied the perspective effect we need to do another, final, adjustment to the coordinates. First, the coordinates need to be scaled, since the unit from now on will be pixels and we want the cube to be larger than a couple of pixels. We also shift the center so the cube ends up in the middle of the canvas. In the diagram below, the perspective projection of the cube is shown on the left, and the screen projected version is on the right.
 
 <p align="center">
 <img src="images/viewport.png" width="90%">
